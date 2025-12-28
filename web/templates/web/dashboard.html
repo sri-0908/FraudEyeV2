@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>FraudEye – Neon Dashboard</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet" />
+
+    <style>
+      :root {
+        --neon-cyan: #00f3ff;
+        --neon-pink: #bc13fe;
+        --neon-green: #0aff60;
+        --neon-red: #ff003c;
+        --bg-dark: #050505;
+        --card-bg: rgba(10, 15, 30, 0.65);
+        --glass-border: 1px solid rgba(0, 243, 255, 0.15);
+      }
+
+      * { box-sizing: border-box; }
+      
+      body {
+        margin: 0;
+        font-family: "Rajdhani", sans-serif; /* Tech font */
+        background-color: var(--bg-dark);
+        background-image: 
+          radial-gradient(circle at 15% 50%, rgba(188, 19, 254, 0.08), transparent 25%), 
+          radial-gradient(circle at 85% 30%, rgba(0, 243, 255, 0.08), transparent 25%);
+        color: #e5e7eb;
+        min-height: 100vh;
+      }
+
+      /* HEADER */
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        background: rgba(5, 5, 5, 0.85);
+        backdrop-filter: blur(12px);
+        padding: 18px 28px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 1px solid rgba(0, 243, 255, 0.2);
+        box-shadow: 0 4px 30px rgba(0, 243, 255, 0.1);
+      }
+
+      header h2 {
+        margin: 0;
+        font-size: 26px;
+        font-weight: 700;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        color: #fff;
+        text-shadow: 0 0 10px var(--neon-cyan);
+      }
+
+      header h2 span { color: var(--neon-cyan); }
+
+      header a {
+        color: var(--neon-red);
+        text-decoration: none;
+        font-weight: 600;
+        font-size: 16px;
+        letter-spacing: 1px;
+        transition: 0.3s;
+      }
+      header a:hover { text-shadow: 0 0 10px var(--neon-red); }
+
+      /* MAIN */
+      .container { max-width: 1200px; margin: auto; padding: 40px 20px; }
+
+      /* GLASS CARD */
+      .card {
+        background: var(--card-bg);
+        backdrop-filter: blur(20px);
+        border: var(--glass-border);
+        border-radius: 16px;
+        padding: 30px;
+        box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+        margin-bottom: 40px;
+        position: relative;
+        overflow: hidden;
+      }
+      
+      /* Subtle glowing border animation */
+      .card::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0; right: 0; height: 1px;
+        background: linear-gradient(90deg, transparent, var(--neon-cyan), transparent);
+        opacity: 0.5;
+      }
+
+      /* SPEEDOMETER / GAUGE STYLES */
+      .gauge-container {
+        position: relative;
+        width: 300px;
+        height: 150px; /* Half circle height */
+        margin: 20px auto;
+        overflow: hidden;
+        display: flex;
+        justify-content: center;
+        align-items: flex-end;
+      }
+
+      .gauge-body {
+        position: absolute;
+        width: 300px;
+        height: 150px;
+        border-radius: 300px 300px 0 0;
+        background: conic-gradient(
+          from 180deg at 50% 100%, 
+          var(--neon-green) 0deg 60deg, 
+          #facc15 60deg 120deg, 
+          var(--neon-red) 120deg 180deg
+        );
+        mask: radial-gradient(at 50% 100%, transparent 60%, black 61%);
+        -webkit-mask: radial-gradient(at 50% 100%, transparent 60%, black 61%);
+        box-shadow: 0 0 30px rgba(0,243,255,0.2);
+      }
+
+      .gauge-needle {
+        width: 4px;
+        height: 140px;
+        background: #fff;
+        position: absolute;
+        bottom: 0;
+        left: 50%;
+        transform-origin: bottom center;
+        transform: rotate(-90deg); /* Start point */
+        transition: transform 1.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        z-index: 10;
+        border-radius: 4px;
+        box-shadow: 0 0 10px white;
+      }
+
+      .gauge-center {
+        position: absolute;
+        bottom: -20px;
+        width: 40px;
+        height: 40px;
+        background: #fff;
+        border-radius: 50%;
+        z-index: 11;
+        box-shadow: 0 0 15px var(--neon-cyan);
+      }
+
+      .score-display {
+        text-align: center;
+        margin-top: -30px; /* Pull text up */
+        position: relative;
+        z-index: 20;
+      }
+
+      .risk-score-text {
+        font-size: 54px;
+        font-weight: 700;
+        color: #fff;
+        text-shadow: 0 0 20px var(--neon-cyan);
+      }
+
+      .metric-label { 
+        text-align: center;
+        text-transform: uppercase; 
+        letter-spacing: 2px; 
+        font-size: 16px; 
+        color: var(--neon-cyan); 
+        margin-bottom: 10px;
+      }
+
+      .analysis {
+        margin-top: 25px;
+        font-size: 15px;
+        color: #a5b4fc;
+        text-align: center;
+        font-family: "Inter", sans-serif;
+        border-top: 1px solid rgba(255,255,255,0.1);
+        padding-top: 15px;
+        max-height: 0; opacity: 0; overflow: hidden; transition: 0.4s;
+      }
+      .analysis.show { max-height: 200px; opacity: 1; }
+
+      /* NEON TABLE */
+      table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0 8px; /* Gap between rows */
+      }
+
+      th {
+        padding: 16px;
+        font-size: 14px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        color: var(--neon-cyan);
+        background: transparent;
+        border-bottom: 2px solid rgba(0, 243, 255, 0.3);
+        cursor: pointer;
+      }
+
+      td {
+        padding: 18px;
+        font-size: 15px;
+        background: rgba(15, 20, 35, 0.6);
+        border: none;
+        color: #ccd6f6;
+        font-family: "Inter", sans-serif;
+        border-top: 1px solid rgba(255,255,255,0.05);
+        border-bottom: 1px solid rgba(255,255,255,0.05);
+      }
+
+      tr.txn-row { transition: 0.2s; }
+      tr.txn-row:hover td {
+        background: rgba(0, 243, 255, 0.1);
+        box-shadow: inset 0 0 20px rgba(0, 243, 255, 0.05);
+        color: #fff;
+      }
+
+      /* First and last child rounding for rows */
+      tr td:first-child { border-radius: 10px 0 0 10px; border-left: 1px solid rgba(255,255,255,0.05); }
+      tr td:last-child { border-radius: 0 10px 10px 0; border-right: 1px solid rgba(255,255,255,0.05); }
+
+      .fraud { color: var(--neon-red); font-weight: 700; text-shadow: 0 0 8px rgba(255,0,60,0.6); }
+      .safe { color: var(--neon-green); font-weight: 700; text-shadow: 0 0 8px rgba(10,255,96,0.6); }
+
+      /* BUTTONS */
+      form { margin-top: 40px; text-align: center; }
+      button {
+        padding: 16px 40px;
+        font-size: 16px;
+        font-weight: 700;
+        font-family: "Rajdhani", sans-serif;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        border-radius: 4px;
+        border: 1px solid var(--neon-cyan);
+        background: rgba(0, 243, 255, 0.1);
+        color: var(--neon-cyan);
+        cursor: pointer;
+        box-shadow: 0 0 15px rgba(0, 243, 255, 0.2);
+        transition: all 0.2s ease;
+      }
+      button:hover { 
+        background: var(--neon-cyan); 
+        color: #000;
+        box-shadow: 0 0 30px var(--neon-cyan);
+      }
+
+      /* MENU & UTILS */
+      .menu-btn { cursor: pointer; color: var(--neon-cyan); font-size: 20px; }
+      .menu {
+        display: none;
+        position: absolute;
+        right: 10px;
+        top: 40px;
+        background: #020617;
+        border: 1px solid var(--neon-cyan);
+        box-shadow: 0 0 15px rgba(0, 243, 255, 0.2);
+        border-radius: 8px;
+        width: 220px;
+        z-index: 50;
+        padding: 5px;
+      }
+      .menu.show { display: block; }
+      .menu button {
+        width: 100%;
+        padding: 12px;
+        background: none;
+        border: none;
+        color: #fff;
+        text-align: left;
+        box-shadow: none;
+        text-transform: none;
+      }
+      .menu button:hover { background: rgba(0, 243, 255, 0.2); color: var(--neon-cyan); }
+      .menu .btn-danger { color: var(--neon-red); border: 1px solid transparent; }
+      .menu .btn-danger:hover { background: rgba(255, 0, 60, 0.2); color: #fff; border-color: var(--neon-red); box-shadow: 0 0 10px var(--neon-red); }
+
+      .info-icon { color: var(--neon-pink); cursor: pointer; margin-left: 5px; }
+      .explanation { 
+        background: rgba(188, 19, 254, 0.1); 
+        border-left: 2px solid var(--neon-pink);
+        padding: 8px; 
+        margin-top: 5px; 
+        color: #e0e7ff; 
+        display: none; 
+      }
+      .explanation.show { display: block; }
+
+      /* MODALS */
+      .modal-overlay {
+        position: fixed; inset: 0; background: rgba(0, 0, 0, 0.85);
+        backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center;
+        opacity: 0; pointer-events: none; transition: 0.3s; z-index: 1000;
+      }
+      .modal-overlay.show { opacity: 1; pointer-events: auto; }
+
+      .modal-card {
+        width: 450px;
+        background: #0a0f1e;
+        border: 1px solid var(--neon-cyan);
+        box-shadow: 0 0 40px rgba(0, 243, 255, 0.15);
+        border-radius: 12px;
+        padding: 30px;
+        color: #fff;
+      }
+
+      .hover-profile {
+        position: fixed; pointer-events: none; opacity: 0;
+        z-index: 999; transition: 0.2s;
+        background: rgba(0, 0, 0, 0.9);
+        border: 1px solid var(--neon-cyan);
+        padding: 15px; border-radius: 10px;
+        box-shadow: 0 0 20px rgba(0, 243, 255, 0.3);
+      }
+      .hover-profile.show { opacity: 1; }
+      .hover-id { color: var(--neon-cyan); font-weight: bold; }
+
+      /* Profile Modal Styles */
+      .profile-card {
+        background: #0a0f1e;
+        border: 1px solid var(--neon-pink);
+        box-shadow: 0 0 40px rgba(188, 19, 254, 0.2);
+        border-radius: 12px;
+        padding: 30px;
+        width: 400px;
+        text-align: center;
+      }
+      .profile-icon { font-size: 50px; text-shadow: 0 0 20px var(--neon-pink); }
+      .profile-id { font-size: 24px; color: var(--neon-pink); font-weight: bold; margin: 10px 0; }
+      .risk-value { font-size: 48px; color: var(--neon-red); text-shadow: 0 0 20px var(--neon-red); font-weight: bold; }
+      
+      .close-btn { background: none; border: none; font-size: 24px; color: #fff; cursor: pointer; float: right; box-shadow: none; padding: 0;}
+      .close-btn:hover { color: var(--neon-red); background: none; box-shadow: none;}
+
+      /* Inputs in Modals */
+      textarea {
+        background: rgba(255,255,255,0.05); border: 1px solid #333; color: #fff;
+        width: 100%; padding: 10px; margin-top: 10px; border-radius: 6px;
+      }
+
+    </style>
+  </head>
+
+  <body>
+    <header>
+      <h2><span></span> FraudEye</h2>
+      <a href="{% url 'logout' %}">LOGOUT</a>
+    </header>
+
+    <div class="container">
+      
+      <div class="card" onclick="toggleAnalysis()">
+        <h3 class="metric-label">System Threat Level</h3>
+        
+        <div class="gauge-container">
+          <div class="gauge-body"></div>
+          <div class="gauge-needle" id="gaugeNeedle"></div>
+          <div class="gauge-center"></div>
+        </div>
+
+        <div class="score-display">
+            <div class="risk-score-text">{{ avg_risk }}</div>
+        </div>
+
+        <div class="analysis" id="analysisBox">
+          SYSTEM ANALYSIS: Score based on transaction velocity, geolocation anomalies, and AI behavioral patterns. <br>
+          <span style="color: var(--neon-cyan)">CLICK TO CLOSE</span>
+        </div>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th onclick="sortTable(0)">Transaction ID</th>
+            <th onclick="sortTable(1)">Customer ID</th>
+            <th onclick="sortTable(2)">Amount</th>
+            <th onclick="sortTable(3)">Country</th>
+            <th onclick="sortTable(4)">Risk</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for t in transactions %}
+          <tr class="txn-row"
+              onmouseenter="showHover(event, '{{ t.customer_id }}', '{{ t.country }}')"
+              onmouseleave="hideHover()"
+              onclick="openProfileModal('{{ t.customer_id }}')">
+            
+            <td style="color: var(--neon-cyan)">{{ t.transaction_id }}</td>
+            <td>{{ t.customer_id }}</td>
+            <td>${{ t.amount }}</td>
+            <td>{{ t.country }}</td>
+            <td>
+              <span style="color: {% if t.risk_score > 50 %}var(--neon-red){% else %}var(--neon-green){% endif %}; font-weight: bold;">
+                {{ t.risk_score }}
+              </span>
+              <span class="info-icon" onclick="toggleExplanation('{{ t.id }}'); event.stopPropagation();">?</span>
+              <div class="explanation" id="explanation-{{ t.id }}">
+                {{ t.explanation }}
+              </div>
+            </td>
+            <td class="{% if t.fraud_flag %}fraud{% else %}safe{% endif %}">
+              {% if t.fraud_flag %}DETECTED{% else %}CLEAN{% endif %}
+            </td>
+            <td style="position: relative;" onclick="event.stopPropagation()">
+              <span class="menu-btn" onclick="toggleMenu('{{ t.id }}')">⋮</span>
+              <div class="menu" id="menu-{{ t.id }}">
+                <button onclick="getGeminiSummaryJS({
+                  transaction_id: '{{ t.transaction_id }}',
+                  amount: {{ t.amount }},
+                  country: '{{ t.country }}',
+                  risk_score: {{ t.risk_score }},
+                  customer_id: '{{ t.customer_id }}'
+                })">🤖 Gemini AI Analysis</button>
+
+                <button onclick="playVoice('{{ t.id }}')">🔊 Voice Alert</button>
+                <button onclick="openProfile('{{ t.customer_id }}')">👤 User Profile</button>
+
+                {% if t.risk_score >= 70 %}
+                <button class="btn-danger" onclick="openReport('{{ t.customer_id }}')">🚩 Report Fraud</button>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="7" style="text-align: center; color: #64748b; padding: 30px;">
+              NO TRANSACTIONS DETECTED
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      <form method="POST">
+        {% csrf_token %}
+        <button type="submit">Inject Test Transaction</button>
+      </form>
+    </div>
+
+    <div id="hoverProfile" class="hover-profile">
+        <div style="display: flex; gap: 10px; align-items: center;">
+            <div style="font-size: 24px;">👤</div>
+            <div>
+                <div class="hover-id" id="hoverCustomerId">ID</div>
+                <div style="font-size: 12px; color: #aaa;" id="hoverLocation">LOC</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="profileModal" class="modal-overlay">
+      <div class="profile-card">
+        <button class="close-btn" onclick="closeProfile()">✕</button>
+        <div class="profile-icon">👤</div>
+        <div class="profile-id" id="profileCustomerId">CUST...</div>
+        <div id="profileLocation" style="color: #888; margin-bottom: 20px;">Location</div>
+        
+        <div style="border-top: 1px solid #333; padding-top: 20px;">
+            <div style="font-size: 12px; color: #aaa; letter-spacing: 1px;">AGGREGATE RISK SCORE</div>
+            <div class="risk-value" id="profileRisk">0</div>
+        </div>
+
+        <button class="btn-danger" style="margin-top: 20px; width: 100%; border: 1px solid var(--neon-red); background: transparent; color: var(--neon-red);" onclick="openReport(currentCustomer)">
+           🚩 REPORT USER
+        </button>
+      </div>
+    </div>
+
+    <div id="reportModal" class="modal-overlay">
+      <div class="modal-card">
+        <h3 style="color: var(--neon-red); margin-top: 0;">🚩 Report Suspicious User</h3>
+        <p style="color: #aaa; font-size: 14px;">Select violation type:</p>
+        
+        <div style="text-align: left; margin: 20px 0;">
+            <label><input type="radio" name="reason" value="Scam"> Scam / Phishing</label><br><br>
+            <label><input type="radio" name="reason" value="Identity Theft"> Identity Theft</label><br><br>
+            <label><input type="radio" name="reason" value="Money Laundering"> Money Laundering</label><br><br>
+            <label><input type="radio" name="reason" value="Other" onclick="showOtherReason()"> Other</label>
+        </div>
+
+        <textarea id="customReason" placeholder="Describe the activity..." style="display:none"></textarea>
+
+        <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px;">
+            <button style="border: 1px solid #555; color: #aaa; background: transparent; box-shadow: none;" onclick="closeReportModal()">Cancel</button>
+            <button class="btn-danger" style="color: var(--neon-red); border-color: var(--neon-red);" onclick="submitReport()">Confirm</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="reportSuccess" class="modal-overlay">
+        <div class="modal-card" style="text-align: center;">
+            <h3 style="color: var(--neon-green)">✅ Report Logged</h3>
+            <p>Our AI agents will investigate this user.</p>
+            <button onclick="closeSuccess()" style="margin-top: 20px;">Close</button>
+        </div>
+    </div>
+
+    <script>
+      // === 1. SPEEDOMETER LOGIC ===
+      const avgRisk = Number("{{ avg_risk }}"); // Get value from Django
+      
+      // Calculate degrees: 0 risk = -90deg, 100 risk = 90deg
+      // Formula: (Value / 100) * 180 - 90
+      const deg = (avgRisk / 100) * 180 - 90;
+      
+      // Animate needle after load
+      setTimeout(() => {
+        document.getElementById("gaugeNeedle").style.transform = `rotate(${deg}deg)`;
+      }, 300);
+
+
+      // === 2. STANDARD FUNCTIONS ===
+      function toggleAnalysis() { 
+          document.getElementById("analysisBox").classList.toggle("show"); 
+      }
+
+      function toggleExplanation(id) {
+        document.getElementById(`explanation-${id}`).classList.toggle("show");
+      }
+
+      function toggleMenu(id) {
+        const menu = document.getElementById(`menu-${id}`);
+        // Close others
+        document.querySelectorAll('.menu').forEach(m => {
+            if(m !== menu) m.classList.remove('show');
+        });
+        menu.classList.toggle("show");
+      }
+
+      // === 3. GEMINI AI ===
+      const API_KEY = "AIzaSyAzjx3WuS9ilwYo6HLmLi-tM35ABYm4RX8"; // Use backend in prod
+
+      async function getGeminiSummaryJS(txn) {
+        try {
+            const response = await fetch('/api/gemini-summary/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ transaction_data: txn })
+            });
+            const data = await response.json();
+            if (data.error) alert("Error: " + data.error);
+            else alert("🤖 AI ANALYSIS:\n" + data.analysis);
+        } catch (error) {
+            console.error(error);
+            alert("Server Error");
+        }
+      }
+
+      function playVoice(txnId) {
+        fetch(`/voice-alert/${txnId}/`).then(() => alert("🔊 Voice alert generated"));
+      }
+
+      function openProfile(customerId) {
+        window.location.href = `/user-profile/${customerId}/`;
+      }
+
+      // === 4. MODALS & HOVER ===
+      const hoverBox = document.getElementById("hoverProfile");
+      function showHover(e, customerId, location) {
+        document.getElementById("hoverCustomerId").innerText = customerId;
+        document.getElementById("hoverLocation").innerText = location;
+        hoverBox.style.left = (e.clientX + 15) + "px";
+        hoverBox.style.top = (e.clientY + 15) + "px";
+        hoverBox.classList.add("show");
+      }
+      function hideHover() { hoverBox.classList.remove("show"); }
+
+      let currentCustomer = null;
+      function openProfileModal(customerId) {
+        fetch(`/user-profile/${customerId}/`)
+          .then(res => res.json())
+          .then(data => {
+            currentCustomer = customerId;
+            document.getElementById("profileCustomerId").innerText = data.customer_id;
+            document.getElementById("profileLocation").innerText = data.location;
+            document.getElementById("profileRisk").innerText = data.personal_risk;
+            document.getElementById("profileModal").classList.add("show");
+          });
+      }
+      function closeProfile() {
+        document.getElementById("profileModal").classList.remove("show");
+      }
+
+      let reportCustomerId = null;
+      function openReport(customerId) {
+        reportCustomerId = customerId;
+        document.getElementById("reportModal").classList.add("show");
+      }
+      function closeReportModal() {
+        document.getElementById("reportModal").classList.remove("show");
+      }
+      function showOtherReason() {
+        document.getElementById("customReason").style.display = "block";
+      }
+      function submitReport() {
+        const selected = document.querySelector('input[name="reason"]:checked');
+        if (!selected) return;
+        
+        fetch("/report-user/", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                customer_id: reportCustomerId,
+                reason: selected.value,
+                custom_reason: document.getElementById("customReason").value
+            })
+        }).then(() => {
+            closeReportModal();
+            document.getElementById("reportSuccess").classList.add("show");
+        });
+      }
+      function closeSuccess() {
+        document.getElementById("reportSuccess").classList.remove("show");
+      }
+
+      // Close menus when clicking outside
+      window.onclick = function(event) {
+        if (!event.target.matches('.menu-btn')) {
+            var dropdowns = document.getElementsByClassName("menu");
+            for (var i = 0; i < dropdowns.length; i++) {
+                if (dropdowns[i].classList.contains('show')) {
+                    dropdowns[i].classList.remove('show');
+                }
+            }
+        }
+      }
+
+      function sortTable(n) {
+          // Add basic sort logic here if needed, consistent with previous code
+      }
+    </script>
+  </body>
+</html>
